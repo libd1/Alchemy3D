@@ -1,9 +1,27 @@
-<p align="center">
-  <img src="assets/logo.png" alt="Alchemy3D" width="72" height="72" valign="middle" />
-  <strong valign="middle" style="font-size: 2.4em;">Alchemy3D</strong>
-</p>
+<h1 align="center">
+  <img src="assets/logo.png" alt="Alchemy3D" width="88" height="88" valign="middle" />
+  Alchemy3D
+</h1>
 <p align="center">
   <b>Scaling Versatile 3D Assets Editing with a Million-Scale Dataset</b>
+</p>
+
+<p align="center">
+  Badi Li<sup>1,2,4</sup>,
+  <a href="https://tianxinhuang.github.io/">Tianxin Huang</a><sup>1</sup>,
+  Yu Zhou<sup>3</sup>,
+  <a href="https://isee-ai.cn/~zhwshi/">Wei-Shi Zheng</a><sup>2,4</sup>,
+  <a href="https://www.cs.hku.hk/index.php/people/academic-staff/mayi">Yi Ma</a><sup>1,2</sup>,
+  <a href="https://scholar.google.com/citations?user=fe-1v0MAAAAJ&hl=zh-CN">Shenghua Gao</a><sup>1,2†</sup>
+</p>
+<p align="center">
+  <sup>1</sup> The University of Hong Kong &nbsp;&nbsp;
+  <sup>2</sup> Shenzhen Loop Area Institute<br>
+  <sup>3</sup> Shanghai Innovation Institute &nbsp;&nbsp;
+  <sup>4</sup> Sun Yat-Sen University
+</p>
+<p align="center">
+  <sup>†</sup> Corresponding author
 </p>
 
 <p align="center">
@@ -192,5 +210,14 @@ Alchemy3D code is released under the [Apache License 2.0](LICENSE).
 ## 📚 Citation
 
 ```bibtex
+@misc{li2026scalingversatile3dassets,
+      title={Scaling Versatile 3D Assets Editing with a Million-Scale Dataset}, 
+      author={Badi Li and Tianxin Huang and Yu Zhou and Wei-Shi Zheng and Yi Ma and Shenghua Gao},
+      year={2026},
+      eprint={2609.34271},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2609.34271}, 
+}
 ```
 You may also consider citing TRELLIS.2 if you used Alchemy3D Model. 
