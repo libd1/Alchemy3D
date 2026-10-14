@@ -164,7 +164,7 @@ output = pipe.run(
 
 ### 3. 3D part segmentation
 
-See [example_segment.py](example_segment.py).
+See [example-segment.py](example-segment.py).
 
 ```python
 from alchemy3d.pipelines import Alchemy3DSegmentPipeline

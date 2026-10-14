@@ -158,4 +158,7 @@ if [ "$BLENDER" = true ] ; then
     tar -xvf blender-4.3.2-linux-x64.tar.xz
     rm -rf blender-4.3.2-linux-x64.tar.xz
     export BLENDER_PATH="$PWD/blender-4.3.2-linux-x64/blender"
-fi
+    BLENDER_PY="$PWD/blender-4.3.2-linux-x64/4.3/python/bin/python3.11"
+    "$BLENDER_PY" -m ensurepip --upgrade
+    "$BLENDER_PY" -m pip install Pillow
+fi  
