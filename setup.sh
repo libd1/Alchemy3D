@@ -1,5 +1,5 @@
 # Read Arguments
-TEMP=`getopt -o h --long help,new-env,basic,flash-attn,cumesh,o-voxel,flexgemm,nvdiffrast,nvdiffrec,blender -n 'setup.sh' -- "$@"`
+TEMP=`getopt -o h --long help,new-env,basic,flash-attn,cumesh,fast-cumesh,o-voxel,flexgemm,nvdiffrast,nvdiffrec,blender -n 'setup.sh' -- "$@"`
 
 eval set -- "$TEMP"
 
@@ -8,6 +8,7 @@ NEW_ENV=false
 BASIC=false
 FLASHATTN=false
 CUMESH=false
+FASTCUMESH=false
 OVOXEL=false
 FLEXGEMM=false
 NVDIFFRAST=false
@@ -27,6 +28,7 @@ while true ; do
         --basic) BASIC=true ; shift ;;
         --flash-attn) FLASHATTN=true ; shift ;;
         --cumesh) CUMESH=true ; shift ;;
+        --fast-cumesh) FASTCUMESH=true ; shift ;;
         --o-voxel) OVOXEL=true ; shift ;;
         --flexgemm) FLEXGEMM=true ; shift ;;
         --nvdiffrast) NVDIFFRAST=true ; shift ;;
@@ -50,12 +52,18 @@ if [ "$HELP" = true ] ; then
     echo "  --basic                 Install basic dependencies"
     echo "  --flash-attn            Install flash-attention"
     echo "  --cumesh                Install cumesh"
+    echo "  --fast-cumesh             Install cumesh with GPU simplification and a GPU BVH"
     echo "  --o-voxel               Install O-Voxel from microsoft/TRELLIS.2"
     echo "  --flexgemm              Install flexgemm"
     echo "  --nvdiffrast            Install nvdiffrast"
     echo "  --nvdiffrec             Install nvdiffrec"
     echo "  --blender               Download and set environment variable for blender"
     return
+fi
+
+if [ "$CUMESH" = true ] && [ "$FASTCUMESH" = true ] ; then
+    echo "Error: --cumesh and --fast-cumesh both install the cumesh package; pass only one"
+    exit 1
 fi
 
 # Get system information
@@ -127,6 +135,28 @@ fi
 if [ "$CUMESH" = true ] ; then
     mkdir -p /tmp/extensions
     git clone https://github.com/JeffreyXiang/CuMesh.git /tmp/extensions/CuMesh --recursive
+    pip install /tmp/extensions/CuMesh --no-build-isolation
+fi
+
+if [ "$FASTCUMESH" = true ] ; then
+    if [ "$PLATFORM" != "cuda" ] ; then
+        echo "[FAST-CUMESH] Unsupported platform: $PLATFORM"
+        exit 1
+    fi
+    mkdir -p /tmp/extensions
+    CUMESH_COMMIT=12289e1062f0603f2f0d0771b02e1395d247f26f
+    CUBVH_COMMIT=ce92267a24ef6ad7d2c8ccbc2ae2c021a6597e70
+    EIGEN_COMMIT=e63d9f6ccb7f6f29f31241b87c542f3f0ab3112b
+    echo "[FAST-CUMESH] Building cumesh"
+    rm -rf /tmp/extensions/CuMesh
+    git clone https://github.com/JeffreyXiang/CuMesh.git /tmp/extensions/CuMesh
+    git -C /tmp/extensions/CuMesh checkout "$CUMESH_COMMIT"
+    git -C /tmp/extensions/CuMesh submodule update --init --recursive
+    git -C /tmp/extensions/CuMesh/third_party/cubvh checkout "$CUBVH_COMMIT"
+    git -C /tmp/extensions/CuMesh/third_party/cubvh/third_party/eigen checkout "$EIGEN_COMMIT"
+    git -C /tmp/extensions/CuMesh/third_party/cubvh apply --whitespace=nowarn "$WORKDIR/alchemy3d/utils/mesh_fast/cubvh/patches/0001-gpu-bvh-build.patch" || exit 1
+    git -C /tmp/extensions/CuMesh apply --whitespace=nowarn "$WORKDIR/alchemy3d/utils/mesh_fast/cumesh/patches/0001-sync-free-simplify-and-charts.patch" || exit 1
+    git -C /tmp/extensions/CuMesh apply --whitespace=nowarn "$WORKDIR/alchemy3d/utils/mesh_fast/cumesh/patches/0002-gpu-bvh.patch" || exit 1
     pip install /tmp/extensions/CuMesh --no-build-isolation
 fi
 

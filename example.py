@@ -1,6 +1,6 @@
 from alchemy3d.pipelines import Pipeline
-import o_voxel 
-import time 
+from alchemy3d.utils.postprocessing_fast.export import mesh2glb_fast
+import time
 # Alternatives: libadi/Alchemy3D-Turbo, libadi/Alchemy3D-Flux 
 # If any have trouble accessing huggingface, use modelscope model name:
 # libd55/Alchemy3D, libd55/Alchemy3D-Turbo, libd55/Alchemy3D-Flux
@@ -18,20 +18,11 @@ output = pipe.run(
 )[0]
 
 start = time.time()
-glb = o_voxel.postprocess.to_glb(
-    vertices            =   output.vertices,
-    faces               =   output.faces,
-    attr_volume         =   output.attrs,
-    coords              =   output.coords,
-    attr_layout         =   output.layout,
-    voxel_size          =   output.voxel_size,
-    aabb                =   [[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]],
-    decimation_target   =   1000000,
-    texture_size        =   4096,
-    remesh              =   True,
-    remesh_band         =   1,
-    remesh_project      =   0,
-    verbose             =   False
+mesh2glb_fast(
+    output,
+    aabb=[[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]],
+    decimation_target=1000000,
+    texture_size=4096,
+    output_path='example.glb',
 )
-print(f'GLB convertion took {time.time() - start}s')
-glb.export('example.glb')
+print(f'GLB conversion took {time.time() - start}s')

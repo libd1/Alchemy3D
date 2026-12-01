@@ -63,6 +63,14 @@ def dump_pbr(mesh, blender_path: str = None, gpu_id=None, quiet: bool = True):
     ).float()
     center = (verts.min(0)[0] + verts.max(0)[0]) / 2
     scale = 0.99999 / (verts.max(0)[0] - verts.min(0)[0]).max().clamp_min(1e-8)
+    scene_norm = dump.get('norm') or {}
+    dump['norm'] = {
+        'scene_scale': float(scene_norm.get('scene_scale', 1.0)),
+        'offset': [float(v) for v in scene_norm.get('offset', [0.0, 0.0, 0.0])],
+        'location': [float(v) for v in scene_norm.get('location', [0.0, 0.0, 0.0])],
+        'center': [float(v) for v in center],
+        'scale': float(scale),
+    }
     default_mat = len(dump['materials']) - 1
     all_v, all_f, offset = [], [], 0
     for obj in dump['objects']:

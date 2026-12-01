@@ -138,7 +138,7 @@ def scene_bbox() -> Tuple[Vector, Vector]:
     return Vector(bbox_min), Vector(bbox_max)
 
 
-def normalize_scene() -> Tuple[float, Vector]:
+def normalize_scene() -> Tuple[float, Vector, Vector]:
     """Normalizes the scene by scaling and translating it to fit in a unit cube centered
     at the origin.
 
@@ -162,6 +162,8 @@ def normalize_scene() -> Tuple[float, Vector]:
     else:
         scene = scene_root_objects[0]
 
+    # Scale is applied around the object origin and does not move its location.
+    location = scene.matrix_world.translation.copy()
     bbox_min, bbox_max = scene_bbox()
     scale = 1 / max(bbox_max - bbox_min)
     scene.scale = scene.scale * scale
@@ -172,7 +174,7 @@ def normalize_scene() -> Tuple[float, Vector]:
     offset = -(bbox_min + bbox_max) / 2
     scene.matrix_world.translation += offset
     
-    return scale, offset
+    return scale, offset, location
 
 
 # =============== NODE TREE PARSING ===============
@@ -1002,7 +1004,7 @@ def main(arg):
     print('[INFO] Scene initialized.')
     
     # Normalize scene
-    scale, offset = normalize_scene()
+    scale, offset, location = normalize_scene()
     print('[INFO] Scene normalized.')
     
     # Start dumping
@@ -1011,6 +1013,11 @@ def main(arg):
     output = {
         'materials': [],
         'objects': [],
+        'norm': {
+            'scene_scale': float(scale),
+            'offset': [float(v) for v in offset],
+            'location': [float(v) for v in location],
+        },
     }
 
     # Dumping materials (+ per-material UV Mapping from KHR_texture_transform)

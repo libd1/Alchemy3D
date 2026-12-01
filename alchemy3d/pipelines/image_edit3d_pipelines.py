@@ -201,6 +201,8 @@ class Alchemy3DPipeline(ImageConditionedMixin, Pipeline):
         start = time.time()
         meshes = self.decode_latent(shape_slat, tex_slat, resolution)
         print(f'Decoding latent took {time.time() - start}s')
+        for m, n in zip(meshes, pack['norm']):
+            m.norm = n
         if comparison_video:
             if getattr(self, 'envmap', None) is None:
                 self.envmap = EnvMap(torch.ones(256, 512, 3, device='cuda') * 0.5)

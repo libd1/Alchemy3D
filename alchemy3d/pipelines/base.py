@@ -107,9 +107,10 @@ class Pipeline:
         dev = str(self.device)
         gpu_id = (int(dev.split(':')[1]) if ':' in dev else 0) if 'cuda' in dev else None
 
-        shape_parts, guide_parts, tex_parts, ss_list = [], [], [], []
+        shape_parts, guide_parts, tex_parts, ss_list, norms = [], [], [], [], []
         for inp in inputs:
             pbr_dump, vertices, faces = dump_pbr(inp, gpu_id=gpu_id)
+            norms.append(pbr_dump['norm'])
             voxel_indices, dual_vertices, intersected = o_voxel.convert.mesh_to_flexible_dual_grid(
                 vertices, faces, grid_size=res, aabb=aabb,
                 face_weight=1.0, boundary_weight=0.2, regularization_weight=1e-2, timing=False,
@@ -139,6 +140,7 @@ class Pipeline:
                 ss_list.append(ss)
 
         out = {
+            'norm': norms,
             'shape_slat': self.shape_slat_encoder(
                 sparse_cat(shape_parts, dim=0).to(self.device),
                 sparse_cat(guide_parts, dim=0).to(self.device),

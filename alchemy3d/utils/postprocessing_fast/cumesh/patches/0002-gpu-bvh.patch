@@ -1,0 +1,98 @@
+diff --git a/cumesh/bvh.py b/cumesh/bvh.py
+index 8b099f6..4409842 100644
+--- a/cumesh/bvh.py
++++ b/cumesh/bvh.py
+@@ -1,4 +1,5 @@
+ import torch
++import numpy as np
+ 
+ # CUDA extension
+ from . import _cubvh as _backend
+@@ -9,18 +10,32 @@ _sdf_mode_to_id = {
+ }
+ 
+ class cuBVH():
+-    def __init__(self, vertices, triangles):
+-        # vertices: np.ndarray, [N, 3]
+-        # triangles: np.ndarray, [M, 3]
+-
+-        if torch.is_tensor(vertices): vertices = vertices.detach().cpu().numpy()
+-        if torch.is_tensor(triangles): triangles = triangles.detach().cpu().numpy()
++    def __init__(self, vertices, triangles, build_mode="host"):
++        # vertices: np.ndarray or torch.Tensor, [N, 3]
++        # triangles: np.ndarray or torch.Tensor, [M, 3]
++        # build_mode: "host" (default) keeps the CPU builder.
++        #             "gpu" builds the BVH on the GPU.
+ 
+         # check inputs
+         assert triangles.shape[0] > 8, "BVH needs at least 8 triangles."
+-        
++
++        if torch.is_tensor(vertices):
++            vertices = vertices.to(dtype=torch.float32)
++            if not vertices.is_cuda: vertices = vertices.cuda()
++        else:
++            vertices = torch.as_tensor(np.ascontiguousarray(vertices, dtype=np.float32)).cuda()
++
++        if torch.is_tensor(triangles):
++            triangles = triangles.to(dtype=torch.int32)
++            if not triangles.is_cuda: triangles = triangles.cuda()
++        else:
++            triangles = torch.as_tensor(np.ascontiguousarray(triangles, dtype=np.int32)).cuda()
++
++        vertices = vertices.contiguous()
++        triangles = triangles.contiguous()
++
+         # implementation
+-        self.impl = _backend.create_cuBVH(vertices, triangles)
++        self.impl = _backend.create_cuBVH(vertices, triangles, build_mode)
+ 
+     def ray_trace(self, rays_o, rays_d):
+         # rays_o: torch.Tensor, float, [N, 3]
+diff --git a/setup.py b/setup.py
+index 8849b10..87a093d 100644
+--- a/setup.py
++++ b/setup.py
+@@ -79,12 +79,14 @@ ext_modules = [
+             "src/hash/hash.cu",
+ 
+             "src/atlas.cu",
++            "src/atlas_fast.cu",
+             "src/clean_up.cu",
+             "src/cumesh.cu",
+             "src/connectivity.cu",
+             "src/geometry.cu",
+             "src/io.cu",
+             "src/simplify.cu",
++            "src/simplify_fast.cu",
+             "src/shared.cu",
+ 
+             "src/remesh/simple_dual_contour.cu",
+@@ -106,6 +108,7 @@ ext_modules = [
+         name="cumesh._cubvh",
+         sources=[
+             "third_party/cubvh/src/bvh.cu",
++            "third_party/cubvh/src/lbvh_build.cu",
+             "third_party/cubvh/src/api_gpu.cu",
+             "third_party/cubvh/src/bindings.cpp",
+         ],
+@@ -114,7 +117,7 @@ ext_modules = [
+             os.path.join(ROOT, "third_party/cubvh/third_party/eigen"),
+         ],
+         extra_compile_args={
+-            "cxx": cxx_flags,
++            "cxx": cxx_flags + ["-fopenmp"],
+             "nvcc": nvcc_flags + [
+                 # The following definitions must be undefined
+                 # since we need half-precision operation.
+@@ -122,8 +125,10 @@ ext_modules = [
+                 "-U__CUDA_NO_HALF_OPERATORS__",
+                 "-U__CUDA_NO_HALF_CONVERSIONS__",
+                 "-U__CUDA_NO_HALF2_OPERATORS__",
++                "-Xcompiler=-fopenmp",
+             ],
+         },
++        extra_link_args=["-fopenmp"],
+     ),
+ 
+     # ===============================

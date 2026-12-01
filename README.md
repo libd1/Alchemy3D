@@ -74,7 +74,7 @@ cd Alchemy3D
 `--new-env` creates conda env `alchemy3d` with PyTorch 2.6.0 + CUDA 12.4. To reuse an existing env, drop `--new-env`. If several CUDA toolkits are installed, set `CUDA_HOME` first, e.g. `export CUDA_HOME=/usr/local/cuda-12.4`.
 
 ```sh
-. ./setup.sh --new-env --basic --flash-attn --nvdiffrast --nvdiffrec --cumesh --o-voxel --flexgemm --blender
+. ./setup.sh --new-env --basic --flash-attn --nvdiffrast --nvdiffrec --fast-cumesh --o-voxel --flexgemm --blender
 ```
 
 ```
@@ -82,7 +82,8 @@ Usage: setup.sh [OPTIONS]
     --new-env       Create conda environment `alchemy3d`
     --basic         Core Python dependencies
     --flash-attn    flash-attention
-    --cumesh        CuMesh 
+    --cumesh        Original CuMesh from TRELLIS.2 
+    --fast-cumesh   GPU-accelerated CuMesh from Sprint3D project 
     --o-voxel       O-Voxel
     --flexgemm      FlexGEMM 
     --nvdiffrast    nvdiffrast
@@ -115,7 +116,7 @@ See [example.py](example.py). Alternatives: `libadi/Alchemy3D-Turbo`, `libadi/Al
 
 ```python
 from alchemy3d.pipelines import Pipeline
-import o_voxel
+from alchemy3d.utils.postprocessing_fast.export import mesh2glb_fast
 
 pipe = Pipeline.from_pretrained(model_name_or_path="libadi/Alchemy3D")
 pipe.cuda()
@@ -126,22 +127,13 @@ output = pipe.run(
     comparison_video="example.mp4",
 )[0]
 
-glb = o_voxel.postprocess.to_glb(
-    vertices=output.vertices,
-    faces=output.faces,
-    attr_volume=output.attrs,
-    coords=output.coords,
-    attr_layout=output.layout,
-    voxel_size=output.voxel_size,
+mesh2glb_fast(
+    output,
     aabb=[[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]],
     decimation_target=1_000_000,
     texture_size=4096,
-    remesh=True,
-    remesh_band=1,
-    remesh_project=0,
-    verbose=False,
+    output_path="example.glb",
 )
-glb.export("example.glb")
 ```
 
 ### 2. Instruction-conditioned 3D editing
